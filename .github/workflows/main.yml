@@ -9,44 +9,22 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Create Project Files
+      - name: Generate App Files
         run: |
           mkdir -p app/src/main/java/com/mybot/whatsapp
-
-          cat << 'EOF' > settings.gradle
-          pluginManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-                  gradlePluginPortal()
-              }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-          rootProject.name = "MyWhatsAppBot"
-          include ':app'
-          EOF
-
+          printf "include ':app'\n" > settings.gradle
+          printf "android.useAndroidX=true\n" > gradle.properties
           cat << 'EOF' > build.gradle
-          plugins {
-              id 'com.android.application' version '8.2.2' apply false
+          buildscript {
+              repositories { google(); mavenCentral() }
+              dependencies { classpath 'com.android.tools.build:gradle:8.2.2' }
+          }
+          allprojects {
+              repositories { google(); mavenCentral() }
           }
           EOF
-
-          cat << 'EOF' > gradle.properties
-          android.useAndroidX=true
-          org.gradle.jvmargs=-Xmx2048m
-          EOF
-
           cat << 'EOF' > app/build.gradle
-          plugins {
-              id 'com.android.application'
-          }
+          apply plugin: 'com.android.application'
           android {
               namespace 'com.mybot.whatsapp'
               compileSdk 34
@@ -57,96 +35,45 @@ jobs:
                   versionCode 1
                   versionName "1.0"
               }
-              compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }
           }
           EOF
-
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <application
-                  android:label="My WhatsApp Bot"
-                  android:theme="@android:style/Theme.Material.Light">
-                  <activity android:name=".MainActivity" android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-                  <service
-                      android:name=".WhatsAppBotService"
-                      android:label="My WhatsApp Bot"
-                      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
-                      android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.service.notification.NotificationListenerService" />
-                      </intent-filter>
-                  </service>
-              </application>
-          </manifest>
-          EOF
-
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://android.com">\n<uses-permission android:name="android.permission.INTERNET" />\n<application android:label="My WhatsApp Bot" android:theme="@android:style/Theme.Material.Light">\n<activity android:name=".MainActivity" android:exported="true">\n<intent-filter>\n<action android:name="android.intent.action.MAIN" />\n<category android:name="android.intent.category.LAUNCHER" />\n</intent-filter>\n</activity>\n<service android:name=".WhatsAppBotService" android:label="My WhatsApp Bot" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true">\n<intent-filter>\n<action android:name="android.service.notification.NotificationListenerService" />\n</intent-filter>\n</service>\n</application>\n</manifest>\n' > app/src/main/AndroidManifest.xml
           cat << 'EOF' > app/src/main/java/com/mybot/whatsapp/MainActivity.java
           package com.mybot.whatsapp;
-
           import android.app.Activity;
           import android.content.Intent;
           import android.content.SharedPreferences;
           import android.os.Bundle;
           import android.provider.Settings;
-          import android.widget.Button;
-          import android.widget.EditText;
-          import android.widget.LinearLayout;
-          import android.widget.TextView;
-          import android.widget.Toast;
-
+          import android.widget.*;
           public class MainActivity extends Activity {
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-
-                  LinearLayout layout = new LinearLayout(this);
-                  layout.setOrientation(LinearLayout.VERTICAL);
-                  layout.setPadding(50, 80, 50, 50);
-
-                  TextView title = new TextView(this);
-                  title.setText("WhatsApp Auto-Reply Bot सेटअप");
-                  title.setTextSize(20);
-                  layout.addView(title);
-
-                  EditText urlInput = new EditText(this);
-                  urlInput.setHint("यहाँ Google Apps Script URL पेस्ट गर्नुहोस्");
-                  SharedPreferences prefs = getSharedPreferences("BotPrefs", MODE_PRIVATE);
-                  urlInput.setText(prefs.getString("script_url", ""));
-                  layout.addView(urlInput);
-
-                  Button saveBtn = new Button(this);
-                  saveBtn.setText("१. URL सेभ (Save) गर्नुहोस्");
-                  saveBtn.setOnClickListener(v -> {
-                      prefs.edit().putString("script_url", urlInput.getText().toString().trim()).apply();
-                      Toast.makeText(this, "URL सेभ भयो!", Toast.LENGTH_SHORT).show();
+              protected void onCreate(Bundle s) {
+                  super.onCreate(s);
+                  LinearLayout l = new LinearLayout(this);
+                  l.setOrientation(LinearLayout.VERTICAL);
+                  l.setPadding(50, 80, 50, 50);
+                  EditText u = new EditText(this);
+                  u.setHint("Google Apps Script URL");
+                  SharedPreferences p = getSharedPreferences("BotPrefs", MODE_PRIVATE);
+                  u.setText(p.getString("script_url", ""));
+                  l.addView(u);
+                  Button b1 = new Button(this);
+                  b1.setText("1. Save URL");
+                  b1.setOnClickListener(v -> {
+                      p.edit().putString("script_url", u.getText().toString().trim()).apply();
+                      Toast.makeText(this, "Saved!", Toast.LENGTH_SHORT).show();
                   });
-                  layout.addView(saveBtn);
-
-                  Button permBtn = new Button(this);
-                  permBtn.setText("२. Notification Access अन (ON) गर्नुहोस्");
-                  permBtn.setOnClickListener(v -> {
-                      startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-                  });
-                  layout.addView(permBtn);
-
-                  setContentView(layout);
+                  l.addView(b1);
+                  Button b2 = new Button(this);
+                  b2.setText("2. Enable Notification Access");
+                  b2.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+                  l.addView(b2);
+                  setContentView(l);
               }
           }
           EOF
-
           cat << 'EOF' > app/src/main/java/com/mybot/whatsapp/WhatsAppBotService.java
           package com.mybot.whatsapp;
-
           import android.app.Notification;
           import android.app.RemoteInput;
           import android.content.Intent;
@@ -159,80 +86,65 @@ jobs:
           import java.net.HttpURLConnection;
           import java.net.URL;
           import java.util.Scanner;
-
           public class WhatsAppBotService extends NotificationListenerService {
-
-              private String lastMsgId = "";
-
-              @Override
+              private String lastId = "";
               public void onNotificationPosted(StatusBarNotification sbn) {
                   String pkg = sbn.getPackageName();
                   if (!pkg.equals("com.whatsapp") && !pkg.equals("com.whatsapp.w4b")) return;
-
-                  if (sbn.getNotification().extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false)) {
-                      return;
-                  }
-
-                  String msgId = sbn.getKey() + "_" + sbn.getPostTime();
-                  if (msgId.equals(lastMsgId)) return;
-                  lastMsgId = msgId;
-
-                  Bundle extras = sbn.getNotification().extras;
-                  String sender = extras.getString(Notification.EXTRA_TITLE);
-                  CharSequence textSeq = extras.getCharSequence(Notification.EXTRA_TEXT);
-                  if (sender == null || textSeq == null) return;
-                  String message = textSeq.toString();
-
-                  SharedPreferences prefs = getSharedPreferences("BotPrefs", MODE_PRIVATE);
-                  String scriptUrl = prefs.getString("script_url", "");
-                  if (scriptUrl.isEmpty()) return;
-
-                  Notification.Action replyAction = null;
+                  if (sbn.getNotification().extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false)) return;
+                  String id = sbn.getKey() + "_" + sbn.getPostTime();
+                  if (id.equals(lastId)) return;
+                  lastId = id;
+                  Bundle ex = sbn.getNotification().extras;
+                  String sender = ex.getString(Notification.EXTRA_TITLE);
+                  CharSequence txt = ex.getCharSequence(Notification.EXTRA_TEXT);
+                  if (sender == null || txt == null) return;
+                  String msg = txt.toString();
+                  String urlStr = getSharedPreferences("BotPrefs", MODE_PRIVATE).getString("script_url", "");
+                  if (urlStr.isEmpty()) return;
+                  Notification.Action rep = null;
                   if (sbn.getNotification().actions != null) {
-                      for (Notification.Action action : sbn.getNotification().actions) {
-                          if (action.getRemoteInputs() != null && action.getRemoteInputs().length > 0) {
-                              replyAction = action;
-                              break;
-                          }
+                      for (Notification.Action a : sbn.getNotification().actions) {
+                          if (a.getRemoteInputs() != null && a.getRemoteInputs().length > 0) { rep = a; break; }
                       }
                   }
-
-                  if (replyAction != null) {
-                      final Notification.Action finalAction = replyAction;
-                      new Thread(() -> sendAndReply(scriptUrl, sender, message, finalAction)).start();
+                  if (rep != null) {
+                      final Notification.Action fa = rep;
+                      new Thread(() -> {
+                          try {
+                              HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
+                              c.setInstanceFollowRedirects(true);
+                              c.setRequestMethod("POST");
+                              c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                              c.setDoOutput(true);
+                              JSONObject q = new JSONObject();
+                              q.put("sender", sender);
+                              q.put("message", msg);
+                              JSONObject pl = new JSONObject();
+                              pl.put("query", q);
+                              OutputStream os = c.getOutputStream();
+                              os.write(pl.toString().getBytes("UTF-8"));
+                              os.close();
+                              Scanner sc = new Scanner(c.getInputStream(), "UTF-8").useDelimiter("\\A");
+                              String res = sc.hasNext() ? sc.next() : "";
+                              sc.close();
+                              String replyText = new JSONObject(res).getJSONArray("replies").getJSONObject(0).getString("message");
+                              Intent i = new Intent();
+                              Bundle b = new Bundle();
+                              for (RemoteInput ri : fa.getRemoteInputs()) b.putCharSequence(ri.getResultKey(), replyText);
+                              RemoteInput.addResultsToIntent(fa.getRemoteInputs(), i, b);
+                              fa.actionIntent.send(this, 0, i);
+                          } catch (Exception e) { e.printStackTrace(); }
+                      }).start();
                   }
               }
-
-              private void sendAndReply(String scriptUrl, String sender, String message, Notification.Action action) {
-                  try {
-                      URL url = new URL(scriptUrl);
-                      HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                      conn.setInstanceFollowRedirects(true);
-                      conn.setRequestMethod("POST");
-                      conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                      conn.setDoOutput(true);
-
-                      JSONObject queryObj = new JSONObject();
-                      queryObj.put("sender", sender);
-                      queryObj.put("message", message);
-
-                      JSONObject payload = new JSONObject();
-                      payload.put("query", queryObj);
-
-                      OutputStream os = conn.getOutputStream();
-                      os.write(payload.toString().getBytes("UTF-8"));
-                      os.close();
-
-                      Scanner in = new Scanner(conn.getInputStream(), "UTF-8").useDelimiter("\\A");
-                      String responseStr = in.hasNext() ? in.next() : "";
-                      in.close();
-
-                      JSONObject resJson = new JSONObject(responseStr);
-                      String replyText = resJson.getJSONArray("replies").getJSONObject(0).getString("message");
-
-                      Intent intent = new Intent();
-                      Bundle bundle = new Bundle();
-                      for (RemoteInput remoteInput : action.getRemoteInputs()) {
-                          bundle.putCharSequence(remoteInput.getResultKey(), replyText);
-                      }
-                      RemoteInput.addResultsToIntent(action.getRemoteInputs(), intent, bundle);
+          }
+          EOF
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.4'
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyWhatsAppBot-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
